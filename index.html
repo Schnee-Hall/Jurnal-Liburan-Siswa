@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jurnal ibadah liburan</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: buku catatan harian. Deretan tanggal di atas, satu halaman per hari di bawahnya, tab Rekap untuk semua hari. */
+:root{
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --text:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --bg:#F3F6F4;
+  --surface:#FFFFFF;
+  --surface-2:#E9EFEC;
+  --fg:#14241F;
+  --muted:#566A62;
+  --line:#D3DED9;
+  --accent:#0E6B57;
+  --accent-ink:#FFFFFF;
+  --accent-soft:#DAEEE6;
+  --warn:#8F5200;
+  --warn-soft:#FBEBCF;
+  --bad:#B3261E;
+  --bad-soft:#FBE3E0;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1815;--surface:#15231F;--surface-2:#1C2E29;--fg:#E6EFEB;--muted:#97ABA3;--line:#2B403A;
+    --accent:#4FC3A4;--accent-ink:#06231B;--accent-soft:#18392F;--warn:#F0B35A;--warn-soft:#3A2D14;
+    --bad:#F2877F;--bad-soft:#40201C;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1815;--surface:#15231F;--surface-2:#1C2E29;--fg:#E6EFEB;--muted:#97ABA3;--line:#2B403A;
+  --accent:#4FC3A4;--accent-ink:#06231B;--accent-soft:#18392F;--warn:#F0B35A;--warn-soft:#3A2D14;
+  --bad:#F2877F;--bad-soft:#40201C;color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg);color:var(--fg);font-family:var(--text);font-size:16px;line-height:1.45;
+  padding-block:20px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:720px;margin-inline:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.wrap>*{min-width:0}
+h1,h2,h3,p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.top{display:grid;gap:10px}
+.kicker{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,7vw,38px);line-height:1.08;text-wrap:balance}
+.prog{display:grid;gap:6px}
+.bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px}
+#progtxt{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.notice{padding:10px 12px;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-size:14px;font-weight:500}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;padding:10px 14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;min-height:44px}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+
+.strip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.chip{flex:0 0 56px;display:grid;justify-items:center;align-content:start;gap:1px;padding:8px 0 0;min-height:78px;
+  border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);cursor:pointer;overflow:hidden;scroll-snap-align:center}
+.chip .w{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.chip .n{font-family:var(--display);font-weight:700;font-size:21px;line-height:1.1;font-variant-numeric:tabular-nums}
+.chip .mo{font-size:11px;color:var(--muted)}
+.chip .st{height:5px;width:100%;margin-top:6px;background:var(--line)}
+.chip.done .st{background:var(--accent)}
+.chip.partial .st{background:var(--warn)}
+.chip[data-today]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.chip[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.chip[aria-pressed="true"] .w,.chip[aria-pressed="true"] .mo{color:inherit;opacity:.75}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.dayhead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-start;justify-content:space-between;padding:16px 14px 12px}
+.dayhead h2{font-family:var(--display);font-weight:700;font-size:22px;line-height:1.15;text-wrap:balance}
+#dsub{font-size:14px;color:var(--muted);margin-top:2px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.pill.ok{background:var(--accent-soft);color:var(--accent)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.savebar{display:flex;align-items:center;gap:10px;min-height:28px;padding:0 14px 10px;font-size:13px;color:var(--muted)}
+.savebar .dot{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.savebar[data-s="saved"] .dot{background:var(--accent)}
+.savebar[data-s="error"]{color:var(--bad)}
+.savebar[data-s="error"] .dot{background:var(--bad)}
+.savebar button{background:none;border:1px solid currentColor;border-radius:8px;padding:4px 10px;color:inherit;cursor:pointer;min-height:32px}
+
+fieldset{border:0;margin:0;padding:0;min-width:0}
+fieldset:disabled{opacity:.55}
+.blk{padding:16px 14px;border-top:1px solid var(--line);display:grid;gap:14px}
+.bhead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bhead h3{font-family:var(--display);font-weight:700;font-size:18px}
+.meta{font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--surface-2);color:var(--muted);font-variant-numeric:tabular-nums}
+.meta.ok{background:var(--accent-soft);color:var(--accent)}
+.hint{font-size:13px;color:var(--muted)}
+
+.prow{display:grid;gap:8px}
+.plab{display:flex;align-items:center;gap:10px;font-weight:600}
+.sky{width:18px;height:18px;border-radius:50%;border:1px solid var(--line);flex:none}
+.sky-subuh{background:linear-gradient(#2E3A7A,#E7A0B0)}
+.sky-dzuhur{background:linear-gradient(#8CCBF2,#FFF3C4)}
+.sky-ashar{background:linear-gradient(#7FB6E0,#F5C46A)}
+.sky-maghrib{background:linear-gradient(#C2412D,#F4A259)}
+.sky-isya{background:linear-gradient(#0F1B4D,#3A3F7A)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{background:none;border:0;border-left:1px solid var(--line);min-height:44px;padding:0 4px;font-size:14px;font-weight:500;cursor:pointer;color:var(--fg)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{font-weight:700}
+.seg button[aria-pressed="true"][data-v="jamaah"]{background:var(--accent);color:var(--accent-ink)}
+.seg button[aria-pressed="true"][data-v="sendiri"]{background:var(--accent-soft);color:var(--accent)}
+.seg button[aria-pressed="true"][data-v="lewat"]{background:var(--bad-soft);color:var(--bad)}
+.seg button[aria-pressed="true"][data-v="uzur"]{background:var(--surface-2);color:var(--fg)}
+.seg button:focus-visible{outline-offset:-2px}
+@media (min-width:520px){.prow{grid-template-columns:130px 1fr;align-items:center}}
+
+.field{display:grid;gap:6px}
+.field label{font-size:14px;font-weight:600}
+.field input,.field textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg)}
+.field textarea{resize:vertical;min-height:72px}
+.field input::placeholder,.field textarea::placeholder{color:var(--muted);opacity:.8}
+.dur{display:flex;align-items:center;gap:8px}
+.dur input{max-width:120px;font-variant-numeric:tabular-nums}
+.dur span{font-size:14px;color:var(--muted)}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:grid;gap:2px}
+.stat b{font-family:var(--display);font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-top:12px}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:400}
+thead th{font-size:12px;color:var(--muted);font-weight:600}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
+tfoot th,tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
+.link{background:none;border:0;padding:0;font-weight:600;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;min-height:24px}
+.foot{font-size:13px;color:var(--muted)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-weight:600;cursor:pointer;color:var(--fg)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.qchips{display:flex;flex-wrap:wrap;gap:6px}
+.qc{min-height:36px;min-width:52px;padding:0 10px;border:1px solid var(--line);border-radius:99px;background:var(--surface-2);font-size:14px;font-weight:600;cursor:pointer;color:var(--fg)}
+.qc[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.nextrow{display:flex;justify-content:flex-end;padding:14px;border-top:1px solid var(--line)}
+.namebox{margin-bottom:12px}
+.namebox input{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg)}
+.namebox label{font-size:14px;font-weight:600}
+.back{background:none;border:0;padding:0;min-height:44px;font-weight:600;color:var(--accent);cursor:pointer}
+.khead{display:grid;gap:4px;margin-bottom:12px}
+.khead h2{font-family:var(--display);font-weight:700;font-size:22px;line-height:1.15}
+.empty{padding:16px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:14px}
+.dlist{display:grid;gap:8px;margin-top:16px}
+.dlist>h3{font-family:var(--display);font-weight:700;font-size:18px}
+.dd{border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.dd summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;min-height:44px;cursor:pointer;font-weight:600}
+.dd dl{display:grid;gap:8px;margin:0;padding:0 12px 12px;font-size:14px}
+.dd dt{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.dd dd{margin:0;overflow-wrap:anywhere}
+
+@media (prefers-reduced-motion:no-preference){
+  .seg button,.chip,.tab{transition:background-color .12s,color .12s,border-color .12s}
+  .bar i{transition:width .25s}
+}
+
+body{margin:0}
+.sharebar{margin-bottom:6px}
+#shareMsg{min-height:20px;margin:6px 0 12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="kicker">21 Des 2026 – 4 Jan 2027 · 15 hari</p>
+    <h1>Jurnal ibadah liburan</h1>
+    <div class="prog">
+      <div class="bar" aria-hidden="true"><i id="barfill"></i></div>
+      <p id="progtxt" aria-live="polite"></p>
+    </div>
+  </header>
+
+  <p id="notice" class="notice" role="status">Tulis nama lengkap dulu di kolom Nama agar kolom jurnal terbuka.</p>
+
+  <div class="tabs" role="tablist" aria-label="Tampilan">
+    <button class="tab" role="tab" id="tab-day" aria-selected="true" aria-controls="view-day">Harian</button>
+    <button class="tab" role="tab" id="tab-rekap" aria-selected="false" aria-controls="view-rekap">Rekap</button>
+  </div>
+
+  <section id="view-day" role="tabpanel" aria-labelledby="tab-day">
+    <fieldset id="namefs">
+      <div class="field namebox">
+        <label for="f-nama">Nama lengkap</label>
+        <input id="f-nama" type="text" maxlength="80" autocomplete="name" placeholder="Tulis nama lengkap kamu">
+      </div>
+    </fieldset>
+    <div class="strip" id="strip" aria-label="Pilih tanggal"></div>
+    <div class="panel">
+      <div class="dayhead">
+        <div>
+          <h2 id="dtitle"></h2>
+          <p id="dsub"></p>
+        </div>
+        <span id="dpill" class="pill"></span>
+      </div>
+      <div class="savebar" id="savebar" data-s="idle" aria-live="polite">
+        <i class="dot" aria-hidden="true"></i><span id="savetxt">Semua kolom wajib diisi.</span>
+        <button type="button" id="retry" hidden>Coba lagi</button>
+      </div>
+
+      <fieldset id="dayfs" disabled>
+        <legend class="sr">Isian jurnal harian</legend>
+
+        <section class="blk" aria-labelledby="h-sholat">
+          <div class="bhead"><h3 id="h-sholat">Sholat lima waktu</h3><span class="meta" id="m-sholat">0/5</span></div>
+          <div class="tools"><button type="button" class="btn" id="allJ">Semua berjamaah</button><button type="button" class="btn" id="copyY">Salin isian kemarin</button></div>
+          <div id="prayers" style="display:grid;gap:14px"></div>
+          <p class="hint">Lewat: waktu sholat terlewat. Uzur: tidak sholat karena halangan.</p>
+        </section>
+
+        <section class="blk" aria-labelledby="h-tilawah">
+          <div class="bhead"><h3 id="h-tilawah">Tilawah Al-Qur'an</h3><span class="meta" id="m-tilawah">0/2</span></div>
+          <div class="field">
+            <label for="f-tilawah-bacaan">Bacaan hari ini</label>
+            <input id="f-tilawah-bacaan" type="text" data-f="tilawah.bacaan" maxlength="500" autocomplete="off" placeholder="Mis. Al-Baqarah ayat 1–50">
+          </div>
+          <div class="field">
+            <label for="f-tilawah-menit">Durasi</label>
+            <div class="dur"><input id="f-tilawah-menit" type="number" inputmode="numeric" min="0" max="1440" data-f="tilawah.menit"><span>menit</span></div>
+          </div>
+        </section>
+
+        <section class="blk" aria-labelledby="h-berbakti">
+          <div class="bhead"><h3 id="h-berbakti">Berbakti kepada orang tua</h3><span class="meta" id="m-berbakti">0/2</span></div>
+          <div class="field">
+            <label for="f-berbakti-pekerjaan">Pekerjaan yang dilakukan</label>
+            <textarea id="f-berbakti-pekerjaan" data-f="berbakti.pekerjaan" maxlength="500" placeholder="Mis. membantu ibu memasak, menyapu halaman"></textarea>
+          </div>
+          <div class="field">
+            <label for="f-berbakti-menit">Durasi</label>
+            <div class="dur"><input id="f-berbakti-menit" type="number" inputmode="numeric" min="0" max="1440" data-f="berbakti.menit"><span>menit</span></div>
+          </div>
+        </section>
+
+        <section class="blk" aria-labelledby="h-belajar">
+          <div class="bhead"><h3 id="h-belajar">Belajar harian</h3><span class="meta" id="m-belajar">0/2</span></div>
+          <div class="field">
+            <label for="f-belajar-materi">Materi yang dipelajari</label>
+            <input id="f-belajar-materi" type="text" data-f="belajar.materi" maxlength="500" autocomplete="off" placeholder="Mis. Matematika: bab pecahan">
+          </div>
+          <div class="field">
+            <label for="f-belajar-menit">Durasi</label>
+            <div class="dur"><input id="f-belajar-menit" type="number" inputmode="numeric" min="0" max="1440" data-f="belajar.menit"><span>menit</span></div>
+          </div>
+        </section>
+      </fieldset>
+      <div class="nextrow"><button type="button" class="btn pri" id="nextBtn">Hari berikutnya →</button></div>
+    </div>
+  </section>
+
+  <section id="view-rekap" role="tabpanel" aria-labelledby="tab-rekap" hidden>
+    <div class="tools sharebar">
+      <button type="button" class="btn pri" id="copyBtn">Salin rekap untuk WhatsApp</button>
+      <button type="button" class="btn" id="csvBtn">Unduh file .csv</button>
+    </div>
+    <p class="hint" id="shareMsg" role="status"></p>
+    <div id="rekap-root"></div>
+  </section>
+
+  <p class="foot">Isian tersimpan di perangkat dan peramban ini. Jika data peramban dihapus atau kamu pindah HP, isian hilang, jadi salin rekap secara berkala.</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  /* Isi dengan alamat Web App dari Google Apps Script agar jurnal terkirim otomatis ke guru.
+     Kosongkan jika hanya ingin menyimpan di perangkat. */
+  var SYNC_URL = "";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var MONTHS = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+  var MON = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+  var DOW = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+  var DOWS = ["Min","Sen","Sel","Rab","Kam","Jum","Sab"];
+  var PRAYERS = [["subuh","Subuh"],["dzuhur","Dzuhur"],["ashar","Ashar"],["maghrib","Maghrib"],["isya","Isya"]];
+  var OPTS = [["jamaah","Jamaah"],["sendiri","Sendiri"],["lewat","Lewat"],["uzur","Uzur"]];
+  var OPT_LABEL = { jamaah: "Jamaah", sendiri: "Sendiri", lewat: "Lewat", uzur: "Uzur" };
+  var STATUS = OPTS.map(function (o) { return o[0]; });
+  var TOTAL = 11;
+  var KEY = "jurnal-liburan-2026-v1";
+
+  var DAYS = [], INDEX = {};
+  for (var i = 0; i < 15; i++) {
+    var t = new Date(Date.UTC(2026, 11, 21 + i));
+    var day = { id: t.toISOString().slice(0, 10), d: t.getUTCDate(), m: t.getUTCMonth(), y: t.getUTCFullYear(), w: t.getUTCDay(), n: i + 1 };
+    DAYS.push(day); INDEX[day.id] = day;
+  }
+  var now = new Date();
+  var pad = function (x) { return String(x).padStart(2, "0"); };
+  var todayId = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+  var clampToday = todayId < DAYS[0].id ? DAYS[0].id : (todayId > DAYS[14].id ? DAYS[14].id : todayId);
+  var selected = clampToday;
+
+  function blank(id) {
+    return { date: id,
+      sholat: { subuh: "", dzuhur: "", ashar: "", maghrib: "", isya: "" },
+      tilawah: { bacaan: "", menit: null },
+      berbakti: { pekerjaan: "", menit: null },
+      belajar: { materi: "", menit: null } };
+  }
+  function txt(o, k) { return o && typeof o[k] === "string" ? o[k].slice(0, 500) : ""; }
+  function num(o, k) {
+    var n = o && o[k];
+    return typeof n === "number" && isFinite(n) && n >= 0 ? Math.min(1440, Math.round(n)) : null;
+  }
+  function normalize(id, raw) {
+    var b = blank(id);
+    if (!raw || typeof raw !== "object") return b;
+    PRAYERS.forEach(function (p) {
+      var v = raw.sholat && raw.sholat[p[0]];
+      if (STATUS.indexOf(v) >= 0) b.sholat[p[0]] = v;
+    });
+    b.tilawah.bacaan = txt(raw.tilawah, "bacaan"); b.tilawah.menit = num(raw.tilawah, "menit");
+    b.berbakti.pekerjaan = txt(raw.berbakti, "pekerjaan"); b.berbakti.menit = num(raw.berbakti, "menit");
+    b.belajar.materi = txt(raw.belajar, "materi"); b.belajar.menit = num(raw.belajar, "menit");
+    return b;
+  }
+  function score(d) {
+    var s = { sholat: 0, tilawah: 0, berbakti: 0, belajar: 0, jamaah: 0 };
+    PRAYERS.forEach(function (p) {
+      var v = d.sholat[p[0]];
+      if (v) s.sholat++;
+      if (v === "jamaah") s.jamaah++;
+    });
+    if (d.tilawah.bacaan.trim()) s.tilawah++;
+    if (d.tilawah.menit > 0) s.tilawah++;
+    if (d.berbakti.pekerjaan.trim()) s.berbakti++;
+    if (d.berbakti.menit > 0) s.berbakti++;
+    if (d.belajar.materi.trim()) s.belajar++;
+    if (d.belajar.menit > 0) s.belajar++;
+    s.total = s.sholat + s.tilawah + s.berbakti + s.belajar;
+    s.state = s.total === 0 ? "empty" : (s.total >= TOTAL ? "done" : "partial");
+    return s;
+  }
+  function fmtDur(m) {
+    if (!m) return "0 m";
+    if (m < 60) return m + " m";
+    var h = Math.floor(m / 60), r = m % 60;
+    return r ? h + " j " + r + " m" : h + " j";
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  /* ---------- penyimpanan di perangkat ---------- */
+  var mem = null, memOnly = false;
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) { memOnly = true; }
+    return null;
+  }
+  var saved = load() || {};
+  var myName = typeof saved.nama === "string" ? saved.nama.slice(0, 80) : "";
+  var store = {};
+  DAYS.forEach(function (d) { if (saved.days && saved.days[d.id]) store[d.id] = normalize(d.id, saved.days[d.id]); });
+  var pending = {};
+  if (saved.pending && typeof saved.pending === "object") {
+    Object.keys(saved.pending).forEach(function (k) { if (INDEX[k]) pending[k] = true; });
+  }
+  function persist() {
+    var days = {};
+    Object.keys(store).forEach(function (k) { days[k] = store[k]; });
+    var blob = { nama: myName, days: days, pending: pending };
+    try { localStorage.setItem(KEY, JSON.stringify(blob)); memOnly = false; return true; }
+    catch (e) { memOnly = true; return false; }
+  }
+
+  /* ---------- kirim ke guru (opsional) ---------- */
+  var syncing = false, syncTimer = null, syncFail = false;
+  function pendingCount() { return Object.keys(pending).length; }
+  function queueSync(id) {
+    if (!SYNC_URL) return;
+    pending[id] = true;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(flushSync, 1500);
+  }
+  async function flushSync() {
+    if (!SYNC_URL || syncing || !myName.trim()) return;
+    syncing = true;
+    try {
+      var ids = Object.keys(pending);
+      for (var i = 0; i < ids.length; i++) {
+        var id = ids[i], e = store[id];
+        if (!e) { delete pending[id]; continue; }
+        var body = { nama: myName.trim(), date: id, sholat: e.sholat, tilawah: e.tilawah, berbakti: e.berbakti, belajar: e.belajar };
+        await fetch(SYNC_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+        delete pending[id];
+        persist();
+      }
+      syncFail = false;
+    } catch (e) { syncFail = true; }
+    syncing = false;
+    showSave();
+  }
+
+  /* ---------- status simpan ---------- */
+  var savebar = $("savebar"), savetxt = $("savetxt");
+  function setSave(s, msg) { savebar.dataset.s = s; savetxt.textContent = msg; }
+  function showSave() {
+    if (memOnly) { setSave("error", "Peramban tidak mengizinkan penyimpanan. Isian hilang jika halaman ditutup; salin rekap di tab Rekap."); return; }
+    if (!myName.trim()) { setSave("idle", "Isi nama lengkap dulu."); return; }
+    if (!SYNC_URL) { setSave("saved", "Tersimpan di perangkat ini"); return; }
+    if (syncFail || pendingCount()) setSave(syncFail ? "error" : "saving", syncFail ? "Belum terkirim ke guru, akan dicoba lagi." : "Mengirim ke guru…");
+    else setSave("saved", "Tersimpan dan terkirim ke guru");
+  }
+
+  var fs = $("dayfs"), namefs = $("namefs");
+  function applyName() {
+    fs.disabled = !myName.trim();
+    $("notice").hidden = !!myName.trim();
+  }
+
+  /* ---------- tanggal ---------- */
+  var strip = $("strip");
+  DAYS.forEach(function (d) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.dataset.day = d.id;
+    if (d.id === todayId) b.dataset.today = "1";
+    [["w", DOWS[d.w]], ["n", String(d.d)], ["mo", MON[d.m]]].forEach(function (p) {
+      var s = document.createElement("span"); s.className = p[0]; s.textContent = p[1]; b.append(s);
+    });
+    var st = document.createElement("span"); st.className = "st"; b.append(st);
+    strip.append(b);
+  });
+  strip.addEventListener("click", function (e) {
+    var b = e.target.closest(".chip");
+    if (b) select(b.dataset.day);
+  });
+  var STATE_TXT = { empty: "belum diisi", partial: "belum lengkap", done: "lengkap" };
+  function updateChips() {
+    strip.querySelectorAll(".chip").forEach(function (b) {
+      var id = b.dataset.day, d = INDEX[id], s = score(store[id] || blank(id));
+      b.classList.toggle("done", s.state === "done");
+      b.classList.toggle("partial", s.state === "partial");
+      b.setAttribute("aria-pressed", id === selected ? "true" : "false");
+      b.setAttribute("aria-label", DOW[d.w] + " " + d.d + " " + MONTHS[d.m] + (id === todayId ? ", hari ini" : "") + ", " + STATE_TXT[s.state]);
+    });
+  }
+
+  /* ---------- sholat ---------- */
+  var prow = $("prayers");
+  PRAYERS.forEach(function (p) {
+    var row = document.createElement("div"); row.className = "prow";
+    var lab = document.createElement("div"); lab.className = "plab";
+    var sw = document.createElement("i"); sw.className = "sky sky-" + p[0]; sw.setAttribute("aria-hidden", "true");
+    var nm = document.createElement("span"); nm.textContent = p[1];
+    lab.append(sw, nm);
+    var seg = document.createElement("div"); seg.className = "seg";
+    seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Sholat " + p[1]);
+    OPTS.forEach(function (o) {
+      var b = document.createElement("button");
+      b.type = "button"; b.dataset.p = p[0]; b.dataset.v = o[0]; b.textContent = o[1];
+      b.setAttribute("aria-pressed", "false");
+      seg.append(b);
+    });
+    row.append(lab, seg); prow.append(row);
+  });
+
+  /* durasi cepat */
+  fs.querySelectorAll(".dur").forEach(function (box) {
+    var inp = box.querySelector("input");
+    var row = document.createElement("div"); row.className = "qchips";
+    row.setAttribute("role", "group"); row.setAttribute("aria-label", "Durasi cepat");
+    [15, 30, 45, 60].forEach(function (n) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "qc"; b.dataset.q = String(n); b.dataset.for = inp.dataset.f;
+      b.textContent = n; b.setAttribute("aria-pressed", "false");
+      row.append(b);
+    });
+    box.parentNode.append(row);
+  });
+
+  function fillForm() {
+    var d = store[selected] || blank(selected);
+    fs.querySelectorAll("[data-f]").forEach(function (el) {
+      if (document.activeElement === el) return;
+      var k = el.dataset.f.split(".");
+      var v = d[k[0]][k[1]];
+      el.value = v == null ? "" : String(v);
+    });
+    var ni = $("f-nama");
+    if (document.activeElement !== ni) ni.value = myName;
+    fs.querySelectorAll("button[data-p]").forEach(function (b) {
+      b.setAttribute("aria-pressed", d.sholat[b.dataset.p] === b.dataset.v ? "true" : "false");
+    });
+    fs.querySelectorAll(".qc").forEach(function (b) {
+      var k = b.dataset.for.split(".");
+      b.setAttribute("aria-pressed", d[k[0]][k[1]] === Number(b.dataset.q) ? "true" : "false");
+    });
+    updateMeta();
+  }
+  function updateMeta() {
+    var s = score(store[selected] || blank(selected));
+    [["sholat", 5], ["tilawah", 2], ["berbakti", 2], ["belajar", 2]].forEach(function (x) {
+      var el = $("m-" + x[0]);
+      el.textContent = s[x[0]] + "/" + x[1];
+      el.classList.toggle("ok", s[x[0]] === x[1]);
+    });
+    var pill = $("dpill");
+    pill.className = "pill";
+    if (s.state === "done") { pill.textContent = "Lengkap"; pill.classList.add("ok"); }
+    else if (s.state === "partial") { pill.textContent = "Kurang " + (TOTAL - s.total) + " kolom"; pill.classList.add("warn"); }
+    else { pill.textContent = "Belum diisi"; }
+  }
+  function updateHeader() {
+    var done = DAYS.filter(function (d) { return score(store[d.id] || blank(d.id)).state === "done"; }).length;
+    $("progtxt").textContent = done + " dari 15 hari lengkap";
+    $("barfill").style.width = (done / 15 * 100) + "%";
+  }
+  function select(id) {
+    selected = id;
+    var d = INDEX[id];
+    $("dtitle").textContent = DOW[d.w] + ", " + d.d + " " + MONTHS[d.m] + " " + d.y;
+    var sub = "Hari ke-" + d.n + " dari 15";
+    if (id === todayId) sub += " · hari ini";
+    else if (id > todayId) sub += " · belum tiba";
+    $("dsub").textContent = sub;
+    $("nextBtn").textContent = d.n < DAYS.length ? "Hari berikutnya →" : "Lihat rekap →";
+    fillForm(); updateChips();
+    var chip = strip.querySelector('[data-day="' + id + '"]');
+    if (chip && chip.scrollIntoView) { try { chip.scrollIntoView({ block: "nearest", inline: "center" }); } catch (e) {} }
+  }
+
+  /* ---------- rekap ---------- */
+  function cell(tag, text, cls) {
+    var c = document.createElement(tag);
+    if (text != null) c.textContent = text;
+    if (cls) c.className = cls;
+    return c;
+  }
+  function totals() {
+    var T = { done: 0, jamaah: 0, tilawah: 0, berbakti: 0, belajar: 0, sholat: 0 };
+    DAYS.forEach(function (d) {
+      var e = store[d.id] || blank(d.id), s = score(e);
+      T.sholat += s.sholat; T.jamaah += s.jamaah;
+      T.tilawah += e.tilawah.menit || 0; T.berbakti += e.berbakti.menit || 0; T.belajar += e.belajar.menit || 0;
+      if (s.state === "done") T.done++;
+    });
+    return T;
+  }
+  function renderRekap() {
+    var root = $("rekap-root"); root.replaceChildren();
+    var T = totals();
+    var stats = document.createElement("div"); stats.className = "stats";
+    [["Hari lengkap", T.done + " / 15"], ["Sholat berjamaah", T.jamaah + " dari 75"], ["Tilawah", fmtDur(T.tilawah)],
+     ["Berbakti kepada orang tua", fmtDur(T.berbakti)], ["Belajar", fmtDur(T.belajar)]].forEach(function (x) {
+      var box = document.createElement("div"); box.className = "stat";
+      box.append(cell("b", x[1]), cell("span", x[0])); stats.append(box);
+    });
+    var table = document.createElement("table");
+    var head = document.createElement("thead"), hr = document.createElement("tr");
+    ["Tanggal","Sholat","Jamaah","Tilawah (mnt)","Berbakti (mnt)","Belajar (mnt)","Status"].forEach(function (h) {
+      var th = cell("th", h); th.scope = "col"; hr.append(th);
+    });
+    head.append(hr); table.append(head);
+    var body = document.createElement("tbody");
+    DAYS.forEach(function (d) {
+      var e = store[d.id] || blank(d.id), s = score(e);
+      var tr = document.createElement("tr");
+      var th = document.createElement("th"); th.scope = "row";
+      var btn = cell("button", DOWS[d.w] + " " + d.d + " " + MON[d.m], "link"); btn.type = "button";
+      btn.addEventListener("click", function () { setTab("day"); select(d.id); });
+      th.append(btn);
+      tr.append(th, cell("td", s.sholat + "/5"), cell("td", String(s.jamaah)));
+      [e.tilawah.menit, e.berbakti.menit, e.belajar.menit].forEach(function (m) { tr.append(cell("td", m ? String(m) : "–")); });
+      var td = document.createElement("td");
+      td.append(cell("span", s.state === "done" ? "Lengkap" : (s.state === "partial" ? "Sebagian" : "Kosong"),
+        "pill" + (s.state === "done" ? " ok" : (s.state === "partial" ? " warn" : ""))));
+      tr.append(td); body.append(tr);
+    });
+    table.append(body);
+    var wrap = document.createElement("div"); wrap.className = "tablewrap"; wrap.append(table);
+    root.append(stats, wrap);
+  }
+
+  function summaryText() {
+    var lines = ["Jurnal Ibadah Liburan", "Nama: " + (myName.trim() || "-"), ""];
+    DAYS.forEach(function (d) {
+      var e = store[d.id] || blank(d.id), s = score(e);
+      var parts = [DOWS[d.w] + " " + d.d + " " + MON[d.m] + ": sholat " + s.sholat + "/5 (jamaah " + s.jamaah + ")"];
+      parts.push("tilawah " + (e.tilawah.bacaan || "-") + (e.tilawah.menit ? " " + e.tilawah.menit + "m" : ""));
+      parts.push("berbakti " + (e.berbakti.pekerjaan || "-") + (e.berbakti.menit ? " " + e.berbakti.menit + "m" : ""));
+      parts.push("belajar " + (e.belajar.materi || "-") + (e.belajar.menit ? " " + e.belajar.menit + "m" : ""));
+      lines.push(parts.join(" | "));
+    });
+    var T = totals();
+    lines.push("", "Total: " + T.done + "/15 hari lengkap, jamaah " + T.jamaah + "/75, tilawah " + T.tilawah + "m, berbakti " + T.berbakti + "m, belajar " + T.belajar + "m");
+    return lines.join("\n");
+  }
+  function csvCell(v) {
+    var s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  function csvText() {
+    var rows = [["Nama","Tanggal","Subuh","Dzuhur","Ashar","Maghrib","Isya","Bacaan tilawah","Tilawah (mnt)","Pekerjaan berbakti","Berbakti (mnt)","Materi belajar","Belajar (mnt)"]];
+    DAYS.forEach(function (d) {
+      var e = store[d.id] || blank(d.id);
+      rows.push([myName.trim(), d.id].concat(PRAYERS.map(function (p) { return e.sholat[p[0]] ? OPT_LABEL[e.sholat[p[0]]] : ""; }),
+        [e.tilawah.bacaan, e.tilawah.menit, e.berbakti.pekerjaan, e.berbakti.menit, e.belajar.materi, e.belajar.menit]));
+    });
+    return rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
+  }
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $("shareMsg"); el.textContent = msg;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.textContent = ""; }, 4000);
+  }
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.append(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+    return ok;
+  }
+  $("copyBtn").addEventListener("click", async function () {
+    var ok = await copyText(summaryText());
+    toast(ok ? "Rekap tersalin. Tempel di WhatsApp atau pesan ke guru." : "Gagal menyalin. Tekan lama teks rekap lalu salin.");
+  });
+  $("csvBtn").addEventListener("click", function () {
+    try {
+      var blob = new Blob(["\ufeff" + csvText()], { type: "text/csv;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = "jurnal-" + (myName.trim().replace(/[^\w\-]+/g, "-").slice(0, 40) || "murid") + ".csv";
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      toast("File .csv diunduh.");
+    } catch (e) { toast("Gagal mengunduh. Pakai tombol Salin rekap."); }
+  });
+
+  /* ---------- tab ---------- */
+  function setTab(t) {
+    ["day", "rekap"].forEach(function (k) {
+      $("view-" + k).hidden = t !== k;
+      $("tab-" + k).setAttribute("aria-selected", t === k ? "true" : "false");
+    });
+    if (t === "rekap") renderRekap(); else updateChips();
+  }
+  $("tab-day").addEventListener("click", function () { setTab("day"); });
+  $("tab-rekap").addEventListener("click", function () { setTab("rekap"); });
+
+  /* ---------- edit ---------- */
+  var saveTimer = null;
+  function edit(id, mut) {
+    if (!myName.trim()) return;
+    var d = clone(store[id] || blank(id));
+    mut(d);
+    store[id] = d;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () { persist(); queueSync(id); showSave(); }, 300);
+    persist();
+    updateChips(); updateHeader(); updateMeta();
+    if (SYNC_URL) setSave("saving", "Menyimpan…");
+  }
+  fs.addEventListener("input", function (e) {
+    var el = e.target, f = el.dataset && el.dataset.f;
+    if (!f) return;
+    var k = f.split(".");
+    edit(selected, function (d) {
+      if (k[1] === "menit") {
+        var raw = el.value.trim();
+        var n = raw === "" ? null : Math.max(0, Math.min(1440, Math.round(Number(raw))));
+        d[k[0]][k[1]] = (n !== null && isFinite(n)) ? n : null;
+      } else { d[k[0]][k[1]] = el.value.slice(0, 500); }
+    });
+    fillQuick();
+  });
+  function fillQuick() { fillForm(); }
+  fs.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-p]");
+    if (b) {
+      edit(selected, function (d) { d.sholat[b.dataset.p] = d.sholat[b.dataset.p] === b.dataset.v ? "" : b.dataset.v; });
+      fillForm(); return;
+    }
+    var q = e.target.closest(".qc");
+    if (q) {
+      var k = q.dataset.for.split("."), n = Number(q.dataset.q);
+      edit(selected, function (d) { d[k[0]][k[1]] = d[k[0]][k[1]] === n ? null : n; });
+      fillForm();
+    }
+  });
+  $("allJ").addEventListener("click", function () {
+    edit(selected, function (d) { PRAYERS.forEach(function (p) { d.sholat[p[0]] = "jamaah"; }); });
+    fillForm();
+  });
+  $("copyY").addEventListener("click", function () {
+    var i = INDEX[selected].n - 2;
+    var src = i >= 0 ? store[DAYS[i].id] : null;
+    if (!src) { setSave("idle", "Kemarin belum ada isian untuk disalin."); return; }
+    edit(selected, function (d) {
+      [["tilawah","bacaan"],["tilawah","menit"],["berbakti","pekerjaan"],["berbakti","menit"],["belajar","materi"],["belajar","menit"]].forEach(function (k) {
+        var cur = d[k[0]][k[1]];
+        if (cur === "" || cur === null) d[k[0]][k[1]] = src[k[0]][k[1]];
+      });
+    });
+    fillForm();
+  });
+  $("nextBtn").addEventListener("click", function () {
+    var i = INDEX[selected].n;
+    if (i < DAYS.length) { select(DAYS[i].id); window.scrollTo(0, 0); } else setTab("rekap");
+  });
+  $("f-nama").addEventListener("input", function (e) {
+    myName = e.target.value.slice(0, 80);
+    persist(); applyName(); showSave();
+    clearTimeout(syncTimer);
+    if (SYNC_URL && myName.trim()) {
+      DAYS.forEach(function (d) { if (store[d.id]) pending[d.id] = true; });
+      syncTimer = setTimeout(flushSync, 2500);
+    }
+  });
+
+  /* ---------- mulai ---------- */
+  (function start() {
+    var first = clampToday;
+    for (var i = 0; i < DAYS.length; i++) {
+      if (DAYS[i].id > clampToday) break;
+      if (score(store[DAYS[i].id] || blank(DAYS[i].id)).state !== "done") { first = DAYS[i].id; break; }
+    }
+    applyName(); select(first); updateHeader(); showSave();
+    if (SYNC_URL && pendingCount()) flushSync();
+  })();
+})();
+</script>
+</body>
+</html>
